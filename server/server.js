@@ -12,13 +12,17 @@ const app = express();
 // Allow configured frontend origins in development and production
 const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/$/, ''))  // strip trailing slash
   .filter(Boolean);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      // Allow requests with no origin (mobile apps, curl, Postman)
+      if (!origin) return callback(null, true);
+      // Strip trailing slash from incoming origin before comparing
+      const normalised = origin.replace(/\/$/, '');
+      if (allowedOrigins.includes(normalised) || process.env.NODE_ENV !== 'production') {
         return callback(null, true);
       }
       return callback(new Error(`CORS blocked for origin: ${origin}`));
